@@ -51,8 +51,8 @@ export function loadConfig(env: ConfigEnv = process.env): AppConfig {
 const LEGACY_KEY_ENV = ['google', 'openai', 'anthropic', 'deepseek'] as const;
 
 /**
- * Ambiente da config de plugin (`BRIDGER_*`). O `bot.ts` completa nele o token do primeiro acesso e a
- * chave mestra quando faltam, sem ler o `process.env` por conta própria.
+ * Ambiente da config de plugin (`BRIDGER_*`). O `luma-bot.ts` completa nele o token do primeiro
+ * acesso e a chave mestra quando faltam, sem ler o `process.env` por conta própria.
  *
  * A variável antiga da chave (`BRIDGER_AI__KEYS__GOOGLE`) também vale para o plugin do provider
  * (`BRIDGER_AI_GOOGLE__KEY`), para o `.env` de antes seguir funcionando e o dashboard mostrar a
