@@ -1,10 +1,17 @@
 // A composição do app: todos os plugins juntos sobre o transport falso. Pega o que um plugin sozinho
 // não vê: conflito de nome de comando ou de serviço, ciclo de dependência, plugin que não carrega.
 
-import { createHttp } from '@usebridger/core';
+import {
+  type BotMessageContext,
+  createHttp,
+  definePlugin,
+  type Middleware,
+} from '@usebridger/core';
 import { metrics } from '@usebridger/plugin-metrics';
 import { createTestBot, fixtures, type TestBot } from '@usebridger/testing';
 import { afterEach, describe, expect, it } from 'vitest';
+import { type LumaBotOptions, personId, type UsageEntry, type UsageObserver } from '#index.ts';
+import { composeLuma } from '#luma-bot.ts';
 import { ai } from '#plugins/ai/ai.ts';
 import { fakeProvider, scripted } from '#plugins/ai/testing.ts';
 import { aiContext } from '#plugins/ai-context/ai-context.ts';
@@ -157,5 +164,77 @@ describe('composição do app', () => {
 
     expect(b.sent).toContainSticker();
     expect(b.sent).toHaveReplied('prontinho');
+  });
+});
+
+// A composição de verdade (`composeLuma`, a mesma do `createLumaBot`), com os plugins extras como
+// uma instância de fora os passaria: pela API estável do `index.ts`.
+describe('composição exportável', () => {
+  async function startLuma(options: Pick<LumaBotOptions, 'extraPlugins' | 'middlewares'> = {}) {
+    bot = await createTestBot({
+      ...composeLuma({
+        onPairing: () => {
+          // O transport falso já vem pareado: nada a mostrar.
+        },
+        onGiveUp: () => {
+          // O transport falso não desiste de reconectar.
+        },
+        ...options,
+        // O `ai` sem chave real: o provider falso entra como extra, depois dos públicos.
+        extraPlugins: [fakeProvider({ a: scripted('oi') }), ...(options.extraPlugins ?? [])],
+      }),
+      pluginConfig: {
+        ai: { models: [{ model: 'fake:a' }] },
+        luma: { thinkingDelayMs: { min: 0, max: 0 } },
+      },
+    });
+    return bot;
+  }
+
+  it('sem plugins extras, sobe todos os plugins da Luma', async () => {
+    const b = await startLuma();
+
+    const names = b.bot.plugins().map((p) => p.name);
+    expect(names).toEqual(expect.arrayContaining(['ai', 'luma', 'usage', 'pairing', 'welcome']));
+    expect(b.bot.plugins().filter((p) => p.status !== 'loaded')).toEqual([]);
+  });
+
+  it('um plugin extra observa o usage, consulta o histórico e um middleware barra a mensagem', async () => {
+    const seen: UsageEntry[] = [];
+    const observer: UsageObserver = ({ at: _, ...entry }) => {
+      seen.push(entry);
+    };
+    const quota = definePlugin({
+      name: 'quota',
+      version: '0.0.0',
+      engine: '<1.0.0',
+      dependsOn: { usage: '*' },
+      setup: (ctx) => {
+        ctx.services.contribute('usage.observers', observer);
+        ctx.commands.add({
+          name: 'cota',
+          description: 'Uso dos últimos dias',
+          run: async ({ message }) => {
+            const rows = await ctx.services.get('usage').history(personId(message.sender));
+            return `usos: ${rows.reduce((n, r) => n + r.count, 0)}`;
+          },
+        });
+      },
+    });
+    const blocked: Middleware<BotMessageContext> = async (ctx, next) => {
+      if (ctx.text === 'bloqueado') return;
+      await next();
+    };
+
+    const b = await startLuma({ extraPlugins: [quota], middlewares: { use: [blocked] } });
+    await b.receive({ text: 'oi', sender: { id: 'ana@x', name: 'Ana' } });
+    await b.receive({ text: '!cota', sender: { id: 'ana@x', name: 'Ana' } });
+    expect(b.sent).toContainText('usos: 1');
+    b.transport.clear();
+    await b.receive({ text: 'bloqueado', sender: { id: 'ana@x', name: 'Ana' } });
+
+    expect(seen).toContainEqual(expect.objectContaining({ action: 'luma', outcome: 'ok' }));
+    expect(b.bot.plugins().find((p) => p.name === 'quota')?.status).toBe('loaded');
+    expect(b.sent).toEqual([]);
   });
 });

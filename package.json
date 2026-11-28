@@ -12,6 +12,9 @@
   "imports": {
     "#*": "./src/*"
   },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "build": "tsdown && pnpm --filter @lumabot/dashboard build",
     "start": "node --env-file-if-exists=.env dist/main.mjs",
