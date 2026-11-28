@@ -27,7 +27,11 @@ latência em ms. O histórico gravado antes do `plugin-metrics` 0.3 (nomes `ai.*
 
 ```ts
 summary({ days = 7, model?, purpose? }): Promise<AiSummary>
+cost(model, usage): number | null  // US$ de uma resposta pela tabela `prices`; null sem preço
 ```
+
+O `cost` serve a quem chama o `generate` sem `actor` e grava o custo no próprio registro do
+`usage`, como o [`transcribe`](transcribe.md).
 
 `AiSummary` traz `total`, `models[]`, `purposes[]` e `days[]` (respostas e custo por dia). Cada
 `Stats`:

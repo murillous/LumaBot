@@ -24,6 +24,11 @@ export interface UsageEntry {
   readonly outcome: UsageOutcome;
   /** US$ estimados, quando a ação tem custo conhecido. */
   readonly cost?: number;
+  /**
+   * Quantidade da ação em segundos (a duração do áudio transcrito), quando conhecida. Ausente, e
+   * nunca 0, quando não se sabe: quem cobra por minuto distingue "não medido" de "nada".
+   */
+  readonly seconds?: number;
 }
 
 /** Agregado de um dia (UTC) de uma pessoa, por chat, ação, variante e resultado. */
@@ -36,6 +41,8 @@ export interface UsageRow {
   readonly count: number;
   /** Soma dos custos informados; 0 se nenhum foi. */
   readonly cost: number;
+  /** Soma dos `seconds` informados; ausente se nenhum foi. */
+  readonly seconds?: number;
 }
 
 /**
@@ -72,6 +79,8 @@ type Doc = {
   outcome: UsageOutcome;
   count: number;
   cost: number;
+  /** Só nas linhas que já receberam `seconds`: o `increment` trata o campo ausente como 0. */
+  seconds?: number;
 };
 
 const config = z.object({
@@ -134,11 +143,12 @@ export const usage: PluginDefinition = definePlugin({
           prunedOn = today;
           await rows.delete({ day: { lt: day(at - (retentionDays - 1) * DAY_MS) } });
         }
-        const { actor, chatId, action, kind, outcome, cost } = entry;
+        const { actor, chatId, action, kind, outcome, cost, seconds } = entry;
         const where = { day: today, actor, chatId, action, kind, outcome };
         // `increment` com `insert` é atômico: sem linha, insere com 0 e soma.
         await rows.increment(where, 'count', 1, { insert: { ...where, count: 0, cost: 0 } });
         if (cost) await rows.increment(where, 'cost', cost);
+        if (seconds) await rows.increment(where, 'seconds', seconds);
         notify({ ...entry, at });
       },
       history: async (actor, { days = 30 } = {}) => {
@@ -147,7 +157,7 @@ export const usage: PluginDefinition = definePlugin({
           where: { actor, day: { gte: from } },
           orderBy: { field: 'day', direction: 'desc' },
         });
-        return found.map(({ day, chatId, action, kind, outcome, count, cost }) => ({
+        return found.map(({ day, chatId, action, kind, outcome, count, cost, seconds }) => ({
           day,
           chatId,
           action,
@@ -155,6 +165,7 @@ export const usage: PluginDefinition = definePlugin({
           outcome,
           count,
           cost,
+          ...(seconds !== undefined && { seconds }),
         }));
       },
     };
