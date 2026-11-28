@@ -6,8 +6,13 @@ transcrição, busca, lembrete, resumo, resposta da IA. Dados no storage do pró
 
 ## O que fica guardado
 
-Um agregado por dia (UTC), pessoa, chat, ação, variante e resultado: `count` e `cost` (soma dos
-custos informados, em US$; 0 se nenhum foi). Nunca texto do usuário.
+Um agregado por dia (UTC), pessoa, chat, ação, variante e resultado: `count`, `cost` (soma dos
+custos informados, em US$; 0 se nenhum foi) e `seconds` (soma das quantidades em segundos
+informadas, como a duração do áudio transcrito; **ausente** se nenhuma foi). Nunca texto do usuário.
+
+`seconds` é opcional na entrada: sem quantidade conhecida, a entrada vai sem o campo, nunca com 0,
+para quem cobra por minuto distinguir "não medido" de "nada". A ação que não tem quantidade fica
+como antes.
 
 A pessoa é o `personId` (`src/plugins/ai/person-id.ts`): `<telefone>@s.whatsapp.net` quando o transport
 sabe o telefone, senão o id nativo. Assim a mesma pessoa é uma só no grupo e no privado.
@@ -22,7 +27,7 @@ sabe o telefone, senão o id nativo. Assim a mesma pessoa é uma só no grupo e 
 | `sticker-edit` | `sticker_edit` | `sticker` | `track` |
 | `pdf` | `pdf` | `image`, `add`, `merge` | `track` |
 | `ai-context` (tool `read_pdf`) | `pdf` | `read` | `recordUsage`, pelo ponto `ai-context.observers` |
-| `transcribe` | `transcribe` | `audio` | `track`, com o `by` do serviço |
+| `transcribe` | `transcribe` | `audio`, com `seconds` e o custo da IA | `track`, com o `by` do serviço |
 | `web-search` | `web_search` | `tavily`, `native` | `track`, com o `by` do serviço |
 | `reminders` | `reminders` | `create`, `cancel` | `recordUsage` |
 | `resumo` | `resumo` | `chat` | `recordUsage` |
@@ -36,7 +41,7 @@ Não contam: consultas (`!help`, `!rank`, `!ping`, `!meunumero`, `!lembretes`) e
 espontâneas, que não são ação pedida por alguém.
 
 Para registrar uma ação nova: com o `track` de `src/plugins/action-metrics.ts`, passe
-`{ log, message }`; sem ele, chame `recordUsage(services, log, message, { action, kind, outcome })`
+`{ log, message }` (quantidade e custo pelo `step.measure({ seconds, cost })`); sem ele, chame `recordUsage(services, log, message, { action, kind, outcome })`
 de `src/plugins/usage/usage.ts`. Os dois não fazem nada sem o `usage` carregado e nunca derrubam a
 ação: falha vai para o log (`usage.record.failed`).
 
@@ -49,7 +54,7 @@ ação: falha vai para o log (`usage.record.failed`).
 ## Serviço `usage`
 
 ```ts
-record(entry: { actor; chatId; action; kind; outcome; cost? }): Promise<void>
+record(entry: { actor; chatId; action; kind; outcome; cost?; seconds? }): Promise<void>
 history(actor, options?: { days?: number }): Promise<UsageRow[]>  // padrão 30 dias, UTC, hoje incluído
 ```
 

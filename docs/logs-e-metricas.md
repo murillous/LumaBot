@@ -30,7 +30,8 @@ declara as métricas e devolve o `track({ log, message }, kind, work)`. Ele regi
 ação: o evento, o contador e a duração. Com `message` (a ação foi a pedido de alguém) e o plugin
 [`usage`](usage.md) carregado, registra também o uso dessa pessoa, com `action` = `spec.metric`,
 o `kind` e o `outcome`. O `CommandContext` e o contexto das tools já têm `log` e `message`. Dentro do `work`, `step.refuse(motivo)` termina como recusa e
-`step.note(campos)` acrescenta campos à linha do fim. Um erro que o `spec.refusal` reconhece
+`step.note(campos)` acrescenta campos à linha do fim. `step.measure({ seconds?, cost? })` manda a
+quantidade e o custo da ação junto ao registro do `usage`. Um erro que o `spec.refusal` reconhece
 conta como recusa; os outros contam como falha e são relançados. Os comandos de mídia passam o
 `track` ao `attempt` (`src/plugins/media-command.ts`).
 
