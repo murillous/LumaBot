@@ -18,7 +18,15 @@ import {
   pluginEnv,      // ambiente `BRIDGER_*` da config de plugin
   personId,       // id estável da pessoa (o `actor` do `usage`)
   recordUsage,    // registra uma ação no `usage` sem nunca atrapalhá-la
+  fail,           // recusa esperada para o modelo, no formato das tools
+  type AiTool,
+  type AiToolCall,
+  type AiToolContext,
+  type AiToolGuard,       // guarda do ponto `ai.toolGuards` (docs/ai-tools.md#guardas-aitoolguards)
+  type AiToolGuardResult,
+  type AiToolRefusal,
   type LumaBotOptions,
+  type LumaService,       // serviço `luma`, com `addressed(message, text?)` (docs/luma.md#serviço-luma)
   type UsageEntry,
   type UsageObserver,
   type UsageRow,
@@ -75,6 +83,11 @@ const quota: Middleware<BotMessageContext> = async (ctx, next) => {
 
 await runLumaBot({ extraPlugins: [billing], middlewares: { use: [quota] } });
 ```
+
+Uma cota que barra pela mensagem não vê as tools que a Luma chama sozinha na resposta: para essas,
+contribua um guarda em `ai.toolGuards` ([ai-tools.md](ai-tools.md#guardas-aitoolguards)). Para
+saber se a mensagem vai acionar a Luma, pergunte à própria (`ctx.services.get('luma').addressed`)
+em vez de copiar a regra.
 
 Um middleware que precisa de serviço de plugin (o `usage`, por exemplo) pega a referência no
 `setup` do plugin e a guarda num escopo que o middleware lê: o middleware nasce antes do boot dos

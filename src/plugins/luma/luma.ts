@@ -69,6 +69,12 @@ export interface LumaService {
   readonly personas: PersonasService;
   /** Esquece a transcrição do chat da mensagem (em grupo, a de todos). */
   clearHistory(message: Pick<Message, 'chat' | 'sender'>): void;
+  /**
+   * A mensagem chama a Luma: privado, citação de fala dela, nome em `names` ou menção. A mesma
+   * regra que ela usa para responder, com a config viva. `text` é o texto de trabalho (o
+   * `ctx.text` de um middleware); ausente, vale o `message.text`.
+   */
+  addressed(message: Message, text?: string | null): boolean;
 }
 
 declare module '@usebridger/core' {
@@ -321,7 +327,23 @@ export const luma: PluginDefinition = definePlugin({
         target: { type: 'chat', id: auditChat(message.chat.id, message.chat.isGroup) },
       });
     };
-    ctx.services.provide('luma', { personas, clearHistory });
+    const mentionsSelf = (m: Message): boolean => {
+      const self = ctx.self;
+      if (!self) return false;
+      return m.mentions.some((c) => c.id === self.id || (!!self.phone && c.phone === self.phone));
+    };
+
+    // A regra única de quando a Luma responde: o listener e o serviço usam esta função, para quem
+    // decide antes dela (a cota de uma instância) nunca discordar. Lê o `cfg` deste setup, que o
+    // reload troca junto com o serviço.
+    const addressed = (m: Message, text: string | null = m.text): boolean =>
+      !m.sender.isBot &&
+      (!m.chat.isGroup ||
+        m.quoted?.fromMe === true ||
+        isTriggered(text, cfg.names) ||
+        mentionsSelf(m));
+
+    ctx.services.provide('luma', { personas, clearHistory, addressed });
 
     // A memória longa era da Luma até o `ai-context` existir: os fatos guardados no storage dela
     // passam para ele uma vez. Falhou, ficam aqui e a migração tenta de novo no próximo boot.
@@ -348,12 +370,6 @@ export const luma: PluginDefinition = definePlugin({
         }
       }
       return contact.name ?? 'Usuário';
-    };
-
-    const mentionsSelf = (m: Message): boolean => {
-      const self = ctx.self;
-      if (!self) return false;
-      return m.mentions.some((c) => c.id === self.id || (!!self.phone && c.phone === self.phone));
     };
 
     const hasTool = (name: string) => tools.list().some((t) => t.name === name);
@@ -495,19 +511,10 @@ export const luma: PluginDefinition = definePlugin({
 
     ctx.events.on('message', { timeoutMs: cfg.replyTimeoutMs }, async (e) => {
       const m = e.message;
-      if (m.sender.isBot) return;
-      const chat = m.chat;
       const text = e.text ?? '';
-
-      const wanted =
-        !e.claimed &&
-        (!chat.isGroup ||
-          m.quoted?.fromMe === true ||
-          isTriggered(text, cfg.names) ||
-          mentionsSelf(m));
       // Reivindica antes de qualquer `await`: os listeners de prioridade menor (`spontaneous`)
       // começam na mesma volta e só veem o que já foi reivindicado.
-      if (!wanted) return;
+      if (e.claimed || !addressed(m, e.text)) return;
       e.claim();
 
       // O `ai-context` grava toda fala, chamem a Luma ou não; aqui ela espera a gravação desta e
