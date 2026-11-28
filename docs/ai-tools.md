@@ -35,17 +35,44 @@ ctx.services.contribute(
   recebe sai pelo `reply`.
 - Exceção que a tool não traduz vira `{ ok: false, error: 'failed' }` e vai para o log.
 
+## Guardas (`ai.toolGuards`)
+
+A tool roda dentro da resposta da IA, por onde os middlewares de mensagem não passam. Para barrar
+uma tool (cota, permissão), um plugin contribui um guarda, sem `dependsOn` no `ai`:
+
+```ts
+import type { AiToolGuard } from 'lumabot'; // ou '#plugins/ai/tools.ts' dentro do repositório
+
+const guard: AiToolGuard = async ({ tool, args, ctx }) =>
+  tool.name === 'transcribe_audio' && (await semSaldo(ctx.message.sender))
+    ? { error: 'no-quota', detail: 'sem saldo de transcrição' }
+    : null;
+
+ctx.services.contribute('ai.toolGuards', guard);
+```
+
+- O guarda recebe a `tool`, os `args` **já validados** e o `AiToolContext` da mensagem que
+  originou a resposta. Roda depois da validação e antes do `run`: argumento inválido nem chega
+  a ele.
+- `null` deixa passar; `{ error, detail? }` recusa, e o modelo recebe `fail(error, detail)` no
+  lugar do resultado da tool.
+- Os guardas rodam na ordem de contribuição e a primeira recusa vence: os seguintes e a tool não
+  rodam.
+- Guarda que lança (ou rejeita) vai para o log (`ai.tool-guard.failed`) e **não** barra a tool.
+- Sem guarda contribuído, nada muda. O `!tool` do `tools-probe` também passa pelos guardas.
+
 ## Consumir (o plugin `ai`)
 
 ```ts
 const tools = ctx.services.extensionPoint('ai.tools'); // guarde a visão no setup
 const offered = offeredTools(tools.list(), ctx.capabilities); // a cada conversa
 // para o modelo: name, description e z.toJSONSchema(tool.args, { io: 'input' })
-const result = await invokeTool(tool, argsDoModelo, { message, reply, signal, log });
+const guards = ctx.services.extensionPoint('ai.toolGuards'); // idem
+const result = await invokeTool(tool, argsDoModelo, { message, reply, signal, log }, guards.list());
 ```
 
 `invokeTool` devolve `invalid-args` (com `detail`) se o modelo errar os argumentos, sem rodar a
-tool.
+tool, e a recusa do primeiro guarda que recusar.
 
 ## Testar
 
