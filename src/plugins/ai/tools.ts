@@ -21,6 +21,13 @@ export const TOOL_FAILED = defineLogEvent({
   message: 'tool da IA falhou',
 });
 
+/** Guarda que lançou: a tool roda mesmo assim, porque um guarda quebrado não pode calar a IA. */
+export const TOOL_GUARD_FAILED = defineLogEvent({
+  name: 'ai.tool-guard.failed',
+  level: 'error',
+  message: 'guarda de tool da IA falhou',
+});
+
 /** O que a tool recebe da mensagem que originou a chamada da IA. */
 export interface AiToolContext {
   /** Mensagem do usuário: chat, remetente, menções, mídia e a citada. */
@@ -48,10 +55,35 @@ export interface AiTool<A = unknown> {
   run(args: A, ctx: AiToolContext): Promise<AiToolResult>;
 }
 
+/** Recusa de um guarda: vai ao modelo como `fail(error, detail)`, no lugar do resultado da tool. */
+export interface AiToolRefusal {
+  /** Código curto que o modelo entende (`no-quota`). */
+  readonly error: string;
+  readonly detail?: string;
+}
+
+/** `null` deixa a tool rodar; a recusa a barra. */
+export type AiToolGuardResult = AiToolRefusal | null;
+
+/** A chamada que o guarda examina: a tool, os argumentos já validados e o contexto da mensagem. */
+export interface AiToolCall {
+  readonly tool: AiTool;
+  readonly args: unknown;
+  readonly ctx: AiToolContext;
+}
+
+/**
+ * Checa uma tool antes do `run` (cota, permissão). Existe porque a tool roda dentro da resposta da
+ * IA, por onde os middlewares de mensagem não passam.
+ */
+export type AiToolGuard = (call: AiToolCall) => AiToolGuardResult | Promise<AiToolGuardResult>;
+
 declare module '@usebridger/core' {
   interface ExtensionPoints {
     /** Tool que a IA pode chamar, na ordem de carga de quem contribui. */
     'ai.tools': AiTool;
+    /** Guarda de toda tool, em ordem de contribuição: a primeira recusa vence. */
+    'ai.toolGuards': AiToolGuard;
   }
 }
 
@@ -74,18 +106,29 @@ export function offeredTools(
 }
 
 /**
- * Valida os argumentos do modelo e roda a tool. Argumento inválido e falha inesperada voltam como
- * resultado, não como erro: o modelo lê o motivo e conta ao usuário ou chama de novo. A falha vai
- * para o log; a tool só traduz os erros que ela espera.
+ * Valida os argumentos do modelo, passa pelos `guards` e roda a tool. Argumento inválido, recusa e
+ * falha inesperada voltam como resultado, não como erro: o modelo lê o motivo e conta ao usuário ou
+ * chama de novo. A falha vai para o log; a tool só traduz os erros que ela espera.
  */
 export async function invokeTool(
   tool: AiTool,
   raw: unknown,
   ctx: AiToolContext,
+  guards: readonly AiToolGuard[] = [],
 ): Promise<AiToolResult> {
   const parsed = tool.args.safeParse(raw);
   if (!parsed.success) {
     return fail('invalid-args', z.prettifyError(parsed.error));
+  }
+  for (const guard of guards) {
+    let refusal: AiToolGuardResult;
+    try {
+      refusal = await guard({ tool, args: parsed.data, ctx });
+    } catch (err) {
+      ctx.log.event(TOOL_GUARD_FAILED, { err, tool: tool.name });
+      continue;
+    }
+    if (refusal) return fail(refusal.error, refusal.detail);
   }
   try {
     return await tool.run(parsed.data, ctx);

@@ -7,7 +7,8 @@ import { invokeTool, offeredTools } from './tools.ts';
 
 /**
  * `!tool <nome> <json>` roda a tool como a IA rodaria: só entre as oferecidas, com os argumentos
- * validados. Responde o resultado em JSON; tool não oferecida responde `not-offered`.
+ * validados e pelos guardas. Responde o resultado em JSON; tool não oferecida responde
+ * `not-offered`.
  */
 export const aiToolsProbe: PluginDefinition = definePlugin({
   name: 'ai-tools-probe',
@@ -23,12 +24,12 @@ export const aiToolsProbe: PluginDefinition = definePlugin({
           plugin.capabilities,
         ).find((t) => t.name === name);
         if (!tool) return JSON.stringify({ ok: false, error: 'not-offered' });
-        const result = await invokeTool(tool, json ? JSON.parse(json) : {}, {
-          message: ctx.message,
-          reply: ctx.reply,
-          signal: ctx.signal,
-          log: ctx.log,
-        });
+        const result = await invokeTool(
+          tool,
+          json ? JSON.parse(json) : {},
+          { message: ctx.message, reply: ctx.reply, signal: ctx.signal, log: ctx.log },
+          plugin.services.extensionPoint('ai.toolGuards').list(),
+        );
         return JSON.stringify(result);
       },
     },

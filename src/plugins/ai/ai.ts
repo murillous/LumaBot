@@ -348,6 +348,7 @@ export const ai: PluginDefinition = definePlugin({
     }
 
     const toolPoint = ctx.services.extensionPoint('ai.tools');
+    const guardPoint = ctx.services.extensionPoint('ai.toolGuards');
     // As tools do SDK saem do `ai.tools` a cada chamada (visão viva) e só com as capabilities do
     // transport. O SDK não valida os argumentos: quem valida é o `invokeTool`, que devolve
     // `invalid-args` ao modelo em vez de abortar a resposta.
@@ -367,7 +368,7 @@ export const ai: PluginDefinition = definePlugin({
                 // Marca antes do await: se o timeout estourar no meio da tool, ela pode ter feito
                 // o efeito e o próximo modelo a repetiria. Tool só de leitura não conta.
                 if (t.sideEffects !== false) onEffect();
-                const result = await invokeTool(t, args, toolCtx);
+                const result = await invokeTool(t, args, toolCtx, guardPoint.list());
                 calls.push({ name: t.name, args, result });
                 return result;
               },

@@ -13,6 +13,16 @@ export {
 } from '#luma-bot.ts';
 export { personId } from '#plugins/ai/person-id.ts';
 export {
+  type AiTool,
+  type AiToolCall,
+  type AiToolContext,
+  type AiToolGuard,
+  type AiToolGuardResult,
+  type AiToolRefusal,
+  fail,
+} from '#plugins/ai/tools.ts';
+export type { LumaService } from '#plugins/luma/luma.ts';
+export {
   recordUsage,
   type UsageEntry,
   type UsageObserver,
