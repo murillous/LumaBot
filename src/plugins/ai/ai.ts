@@ -9,7 +9,6 @@ import {
   type LanguageModel,
   type LanguageModelUsage,
   type ModelMessage,
-  Output,
   type ToolSet,
   tool,
 } from 'ai';
@@ -65,11 +64,8 @@ export interface AiProvider {
   readonly label?: string;
   /** Modelos conhecidos, só para o catálogo: um `provider:modelo` fora da lista continua valendo. */
   readonly models?: readonly AiModelInfo[];
-  /**
-   * Faixa de `temperature` do provider (o Gemini vai a 2). `null`: o provider recusa o parâmetro
-   * (os Claude 5.5 respondem 400), então o `temperature` do item não é enviado.
-   */
-  readonly temperature?: { readonly min: number; readonly max: number } | null;
+  /** Faixa de `temperature` do provider (varia: o Gemini vai a 2, o Claude a 1). */
+  readonly temperature?: { readonly min: number; readonly max: number };
   /**
    * A busca na internet que o próprio provider executa (o Google Grounding do Gemini), se ele
    * tiver. O `ai` a oferece quando a chamada pede `nativeSearch`.
@@ -167,8 +163,6 @@ export interface GenerateRequest {
   readonly toolContext?: AiToolContext;
   /** Quem pediu a resposta, repassado em cada `AiAttempt` para o custo entrar no uso dela. */
   readonly actor?: AiActor;
-  /** Schema da resposta: com ele, `generate` devolve `output` validado (saída estruturada). */
-  readonly output?: z.ZodType;
 }
 
 /** Uma tool que o modelo chamou, com o que ela devolveu a ele. */
@@ -193,8 +187,6 @@ export interface GenerateResult {
   readonly toolCalls: readonly ToolCallRecord[];
   /** Fontes da busca nativa, sem repetir URL; vazio sem `nativeSearch` ou se o provider não as dá. */
   readonly sources: readonly WebSource[];
-  /** O objeto validado pelo `output` do pedido; ausente sem ele. */
-  readonly output?: unknown;
 }
 
 export interface AiService {
@@ -565,10 +557,7 @@ export const ai: PluginDefinition = definePlugin({
               ...(hasTools ? { tools, stopWhen: isStepCount(maxToolSteps) } : {}),
               ...(request.instructions === undefined ? {} : { instructions: request.instructions }),
               messages: [...request.messages],
-              ...(entry.temperature === undefined || provider.temperature === null
-                ? {}
-                : { temperature: entry.temperature }),
-              ...(request.output ? { output: Output.object({ schema: request.output }) } : {}),
+              ...(entry.temperature === undefined ? {} : { temperature: entry.temperature }),
               ...(entry.maxOutputTokens === undefined
                 ? {}
                 : { maxOutputTokens: entry.maxOutputTokens }),
@@ -601,7 +590,6 @@ export const ai: PluginDefinition = definePlugin({
               usage,
               toolCalls: calls,
               sources: webSources(result.steps.flatMap((step) => step.sources)),
-              ...(request.output ? { output: result.output } : {}),
             };
           } catch (err) {
             const statusCode = APICallError.isInstance(err) ? err.statusCode : undefined;
