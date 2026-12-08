@@ -73,6 +73,7 @@ o que o usuário recebe sai como resposta no chat.
 | Tool | Argumentos | O que faz | Recusas (`error`) |
 | --- | --- | --- | --- |
 | `create_sticker` | `url?`, `caption?` | Figurinha do link ou da imagem/vídeo/figurinha da mensagem ou da citada; `caption` passa pelas etapas (`sticker-text`) | `no-media`, `view-once`, `url-failed` |
+| `create_sound_sticker` | — | Figurinha animada com o som do vídeo da mensagem ou da citada, como o `!sa` de vídeo. Só aparece com `send.sticker.audio`; juntar figurinha pronta e áudio fica no `!sa` | `no-video`, `view-once`, `no-audio` |
 
 ## Serviço `sticker`
 

@@ -274,6 +274,69 @@ describe('tool create_sticker', () => {
   });
 });
 
+describe('tool create_sound_sticker', () => {
+  it('faz a figurinha com o som do vídeo da mensagem respondida', async () => {
+    bot = await createTestBot({ plugins: [stickerPlugin, aiToolsProbe] });
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      quoted: { video: { data: await videoWithAudio(2), mimetype: 'video/mp4' } },
+    });
+
+    const [sent] = bot.sentMedia('sticker');
+    expect(sent?.content).toMatchObject({
+      audioMimetype: 'audio/ogg; codecs=opus',
+      audioSeconds: 2,
+    });
+    const sha = createHash('sha256')
+      .update(sent?.content.audio as Buffer)
+      .digest('base64');
+    expect((await sharp(sentBytes('sticker')).metadata()).exif?.toString()).toContain(
+      `"sound-sha256":"${sha}"`,
+    );
+    expect(bot.sent).toContainText('{"ok":true}');
+  }, 30_000);
+
+  it('sem vídeo, recusa para o modelo sem enviar figurinha', async () => {
+    bot = await createTestBot({ plugins: [stickerPlugin, aiToolsProbe] });
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      quoted: { image: fixtures.image() },
+    });
+
+    expect(bot.sentMedia('sticker')).toHaveLength(0);
+    expect(bot.sent).toContainText('{"ok":false,"error":"no-video"}');
+  });
+
+  it('vídeo sem som vira no-audio, registrado como recusa', async () => {
+    const o = await observedBot([stickerPlugin, aiToolsProbe]);
+    bot = o.bot;
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      quoted: { video: fixtures.video() },
+    });
+
+    expect(bot.sentMedia('sticker')).toHaveLength(0);
+    expect(bot.sent).toContainText('{"ok":false,"error":"no-audio"}');
+    expect(o.event('sticker.create.refused')).toMatchObject({ kind: 'audio', reason: 'no-audio' });
+  }, 30_000);
+
+  it('não faz figurinha de mídia de visualização única', async () => {
+    bot = await createTestBot({ plugins: [stickerPlugin, aiToolsProbe] });
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      video: fixtures.video(),
+      isViewOnce: true,
+    });
+
+    expect(bot.sentMedia('sticker')).toHaveLength(0);
+    expect(bot.sent).toContainText('{"ok":false,"error":"view-once"}');
+  });
+});
+
 describe('log e métricas', () => {
   it('figurinha enviada vira sticker.create.done e conta por origem', async () => {
     const o = await observedBot([stickerPlugin]);
