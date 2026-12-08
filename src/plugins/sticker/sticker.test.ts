@@ -347,6 +347,32 @@ async function videoWithAudio(seconds: number, source = 'testsrc2'): Promise<Buf
   return stdout;
 }
 
+/** Quadros (`ANMF`) de um WebP animado: tamanho e se trazem canal alfa (`ALPH`). */
+function webpFrames(webp: Buffer): { width: number; height: number; alpha: boolean }[] {
+  const frames = [];
+  // Chunks RIFF: id de 4 bytes, tamanho uint32 LE e o corpo, alinhado em 2 bytes.
+  for (let at = 12; at + 8 <= webp.length; ) {
+    const size = webp.readUInt32LE(at + 4);
+    const body = at + 8;
+    if (webp.toString('latin1', at, at + 4) === 'ANMF') {
+      let alpha = false;
+      // Depois dos 16 bytes do cabeçalho do quadro vêm os chunks da imagem (ALPH, VP8, VP8L).
+      for (let sub = body + 16; sub + 8 <= body + size; ) {
+        const subSize = webp.readUInt32LE(sub + 4);
+        if (webp.toString('latin1', sub, sub + 4) === 'ALPH') alpha = true;
+        sub += 8 + subSize + (subSize % 2);
+      }
+      frames.push({
+        width: webp.readUIntLE(body + 6, 3) + 1,
+        height: webp.readUIntLE(body + 9, 3) + 1,
+        alpha,
+      });
+    }
+    at = body + size + (size % 2);
+  }
+  return frames;
+}
+
 /** Remuxa o vídeo com a faixa de áudio deslocada `seconds` para depois da de vídeo. */
 async function withAudioOffset(video: Buffer, seconds: number): Promise<Buffer> {
   const dir = await mkdtemp(join(tmpdir(), 'lumabot-test-'));
@@ -407,6 +433,20 @@ describe('!sa', () => {
       .update(audio as Buffer)
       .digest('base64');
     expect(meta.exif?.toString()).toContain(`"sound-sha256":"${sha}"`);
+  }, 30_000);
+
+  it('grava a animação do vídeo em quadros inteiros, sem transparência entre eles', async () => {
+    // Quadro parcial e transparente aparece granulado, com pontos brancos, no WhatsApp Web.
+    const video = await videoWithAudio(2);
+    bot = await createTestBot({ plugins: [stickerPlugin] });
+
+    await bot.receive({ text: '!sa', video: { data: video, mimetype: 'video/mp4' } });
+
+    const frames = webpFrames(sentBytes('sticker'));
+    expect(frames.length).toBeGreaterThan(1);
+    for (const frame of frames) {
+      expect(frame).toEqual({ width: 512, height: 512, alpha: false });
+    }
   }, 30_000);
 
   /** Soma dos atrasos dos quadros da figurinha animada, em ms. */
