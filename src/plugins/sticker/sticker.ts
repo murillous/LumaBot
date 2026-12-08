@@ -205,6 +205,38 @@ export const sticker: PluginDefinition = definePlugin({
       }),
     );
 
+    // Só vídeo com som: juntar figurinha pronta e áudio pede duas mensagens, e isso fica no `!sa`.
+    ctx.services.contribute(
+      'ai.tools',
+      aiTool({
+        name: 'create_sound_sticker',
+        description:
+          'Cria uma figurinha animada com o som do vídeo e envia no chat. A fonte é o vídeo da mensagem do usuário ou da mensagem que ele respondeu. Use quando pedirem figurinha com áudio ou com som.',
+        args: z.object({}),
+        requires: ['send.sticker.audio'],
+        run: async (_args, t) => {
+          const source = mediaMessage(t.message, ['video']);
+          if (!source) return fail('no-video');
+          if (source.isViewOnce) return fail('view-once');
+          try {
+            await track(t, 'audio', async (step) => {
+              const { sticker, audio } = await service.createWithAudio(
+                await source.media.download(),
+                t.signal,
+              );
+              await t.reply.sticker(sticker, audioOptions(audio));
+              step.note({ animated: true, ...soundFields(sticker, audio) });
+            });
+          } catch (err) {
+            // O `track` já registrou a recusa; o modelo explica que o vídeo não tem som.
+            if (err instanceof NoAudioError) return fail('no-audio');
+            throw err;
+          }
+          return ok();
+        },
+      }),
+    );
+
     // Só a figurinha de vídeo usa o FFmpeg: sem ele, a de imagem segue funcionando, e o aviso no
     // boot explica o erro que a de vídeo vai dar.
     try {

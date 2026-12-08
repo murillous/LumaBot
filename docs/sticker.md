@@ -73,6 +73,7 @@ o que o usuário recebe sai como resposta no chat.
 | Tool | Argumentos | O que faz | Recusas (`error`) |
 | --- | --- | --- | --- |
 | `create_sticker` | `url?`, `caption?` | Figurinha do link ou da imagem/vídeo/figurinha da mensagem ou da citada; `caption` passa pelas etapas (`sticker-text`) | `no-media`, `view-once`, `url-failed` |
+| `create_sound_sticker` | — | Figurinha animada com o som do vídeo da mensagem ou da citada, como o `!sa` de vídeo. Só aparece com `send.sticker.audio`; juntar figurinha pronta e áudio fica no `!sa` | `no-video`, `view-once`, `no-audio` |
 
 ## Serviço `sticker`
 
@@ -190,6 +191,12 @@ quadro que mudou e junta quadros iguais, depois de um `gblur` leve (sigma 0,8) q
 fino que pesa e nem aparece no tamanho da figurinha. Num vídeo de meme de 15 s, os dois juntos
 deixam a figurinha 26% menor que o `libwebp` puro, o que vira mais fps e qualidade no mesmo limite.
 A transparência (GIF, WebM, MOV com alfa) é mantida; o `hqdn3d` ficou de fora porque a apaga.
+
+A figurinha com áudio (`!sa`) de um vídeo que se mexe é a exceção: sai do `libwebp`, em quadros
+inteiros e opacos. Os quadros parciais e transparentes do `libwebp_anim` aparecem granulados, com
+pontos brancos, no WhatsApp Web (no celular ficam normais), e no `!sa` a qualidade costuma ser baixa,
+o que deixa o defeito visível. No vídeo testado o peso por quadro mudou menos de 5%. Vídeo parado
+segue no `libwebp_anim`, que o entrega como WebP estático.
 
 Vídeo nítido (como os do `!download`) passa fácil de 800 KB. A figurinha é refeita com qualidade,
 duração e fps menores até caber: 75/20 s/15 fps, 50/10 s/15 fps, 40/8 s/12 fps, 30/6 s/10 fps e

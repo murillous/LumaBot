@@ -274,6 +274,69 @@ describe('tool create_sticker', () => {
   });
 });
 
+describe('tool create_sound_sticker', () => {
+  it('faz a figurinha com o som do vídeo da mensagem respondida', async () => {
+    bot = await createTestBot({ plugins: [stickerPlugin, aiToolsProbe] });
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      quoted: { video: { data: await videoWithAudio(2), mimetype: 'video/mp4' } },
+    });
+
+    const [sent] = bot.sentMedia('sticker');
+    expect(sent?.content).toMatchObject({
+      audioMimetype: 'audio/ogg; codecs=opus',
+      audioSeconds: 2,
+    });
+    const sha = createHash('sha256')
+      .update(sent?.content.audio as Buffer)
+      .digest('base64');
+    expect((await sharp(sentBytes('sticker')).metadata()).exif?.toString()).toContain(
+      `"sound-sha256":"${sha}"`,
+    );
+    expect(bot.sent).toContainText('{"ok":true}');
+  }, 30_000);
+
+  it('sem vídeo, recusa para o modelo sem enviar figurinha', async () => {
+    bot = await createTestBot({ plugins: [stickerPlugin, aiToolsProbe] });
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      quoted: { image: fixtures.image() },
+    });
+
+    expect(bot.sentMedia('sticker')).toHaveLength(0);
+    expect(bot.sent).toContainText('{"ok":false,"error":"no-video"}');
+  });
+
+  it('vídeo sem som vira no-audio, registrado como recusa', async () => {
+    const o = await observedBot([stickerPlugin, aiToolsProbe]);
+    bot = o.bot;
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      quoted: { video: fixtures.video() },
+    });
+
+    expect(bot.sentMedia('sticker')).toHaveLength(0);
+    expect(bot.sent).toContainText('{"ok":false,"error":"no-audio"}');
+    expect(o.event('sticker.create.refused')).toMatchObject({ kind: 'audio', reason: 'no-audio' });
+  }, 30_000);
+
+  it('não faz figurinha de mídia de visualização única', async () => {
+    bot = await createTestBot({ plugins: [stickerPlugin, aiToolsProbe] });
+
+    await bot.receive({
+      text: '!tool create_sound_sticker {}',
+      video: fixtures.video(),
+      isViewOnce: true,
+    });
+
+    expect(bot.sentMedia('sticker')).toHaveLength(0);
+    expect(bot.sent).toContainText('{"ok":false,"error":"view-once"}');
+  });
+});
+
 describe('log e métricas', () => {
   it('figurinha enviada vira sticker.create.done e conta por origem', async () => {
     const o = await observedBot([stickerPlugin]);
@@ -347,6 +410,32 @@ async function videoWithAudio(seconds: number, source = 'testsrc2'): Promise<Buf
   return stdout;
 }
 
+/** Quadros (`ANMF`) de um WebP animado: tamanho e se trazem canal alfa (`ALPH`). */
+function webpFrames(webp: Buffer): { width: number; height: number; alpha: boolean }[] {
+  const frames = [];
+  // Chunks RIFF: id de 4 bytes, tamanho uint32 LE e o corpo, alinhado em 2 bytes.
+  for (let at = 12; at + 8 <= webp.length; ) {
+    const size = webp.readUInt32LE(at + 4);
+    const body = at + 8;
+    if (webp.toString('latin1', at, at + 4) === 'ANMF') {
+      let alpha = false;
+      // Depois dos 16 bytes do cabeçalho do quadro vêm os chunks da imagem (ALPH, VP8, VP8L).
+      for (let sub = body + 16; sub + 8 <= body + size; ) {
+        const subSize = webp.readUInt32LE(sub + 4);
+        if (webp.toString('latin1', sub, sub + 4) === 'ALPH') alpha = true;
+        sub += 8 + subSize + (subSize % 2);
+      }
+      frames.push({
+        width: webp.readUIntLE(body + 6, 3) + 1,
+        height: webp.readUIntLE(body + 9, 3) + 1,
+        alpha,
+      });
+    }
+    at = body + size + (size % 2);
+  }
+  return frames;
+}
+
 /** Remuxa o vídeo com a faixa de áudio deslocada `seconds` para depois da de vídeo. */
 async function withAudioOffset(video: Buffer, seconds: number): Promise<Buffer> {
   const dir = await mkdtemp(join(tmpdir(), 'lumabot-test-'));
@@ -407,6 +496,20 @@ describe('!sa', () => {
       .update(audio as Buffer)
       .digest('base64');
     expect(meta.exif?.toString()).toContain(`"sound-sha256":"${sha}"`);
+  }, 30_000);
+
+  it('grava a animação do vídeo em quadros inteiros, sem transparência entre eles', async () => {
+    // Quadro parcial e transparente aparece granulado, com pontos brancos, no WhatsApp Web.
+    const video = await videoWithAudio(2);
+    bot = await createTestBot({ plugins: [stickerPlugin] });
+
+    await bot.receive({ text: '!sa', video: { data: video, mimetype: 'video/mp4' } });
+
+    const frames = webpFrames(sentBytes('sticker'));
+    expect(frames.length).toBeGreaterThan(1);
+    for (const frame of frames) {
+      expect(frame).toEqual({ width: 512, height: 512, alpha: false });
+    }
   }, 30_000);
 
   /** Soma dos atrasos dos quadros da figurinha animada, em ms. */
