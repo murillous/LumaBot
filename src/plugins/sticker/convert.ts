@@ -153,9 +153,13 @@ export async function animateToFit(
     // vira WebP estático, sem duração: aí vale o teto, e o quadro único cabe de sobra.
     const probeMs = probes[0]?.ms || maxSeconds * 1000;
     const seconds = Math.min(maxSeconds, probeMs / 1000);
+    // Vídeo que se mexe sai em quadros inteiros (`libwebp`): os quadros parciais e transparentes do
+    // `libwebp_anim` aparecem granulados, com pontos brancos, no WhatsApp Web (no celular, não).
+    // Vídeo parado continua no `libwebp_anim`, que o entrega como WebP estático, sem quadros.
+    const codec = probes[0]?.ms ? 'libwebp' : 'libwebp_anim';
     let plan = planFit(probes, seconds);
     for (let i = 0; i < 3; i++) {
-      const webp = await encodeAnimation(input, join(dir, 'out.webp'), plan, signal);
+      const webp = await encodeAnimation(input, join(dir, 'out.webp'), plan, signal, codec);
       const { count, ms } = await frames(webp);
       if (webp.length <= STICKER_MAX_BYTES) return { webp, ms };
       plan = planFit([{ quality: plan.quality, bytesPerFrame: webp.length / count }], plan.seconds);
@@ -169,6 +173,7 @@ async function encodeAnimation(
   output: string,
   { quality, seconds, fps }: Encoding,
   signal: AbortSignal,
+  codec: 'libwebp_anim' | 'libwebp' = 'libwebp_anim',
 ): Promise<Buffer> {
   await ffmpeg(
     [
@@ -184,9 +189,10 @@ async function encodeAnimation(
       // `hqdn3d` ficou de fora porque apaga a transparência.
       `scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=increase,crop=${STICKER_SIZE}:${STICKER_SIZE},fps=${fps}:start_time=0,gblur=sigma=0.8`,
       // `libwebp_anim` (WebPAnimEncoder) só regrava a parte do quadro que mudou, e junta quadros
-      // iguais: mais ~14% a menos que o `libwebp`, que grava cada quadro inteiro.
+      // iguais: mais ~14% a menos que o `libwebp`, que grava cada quadro inteiro. A figurinha com
+      // áudio usa o `libwebp` quando o vídeo se mexe (ver `animateToFit`).
       '-c:v',
-      'libwebp_anim',
+      codec,
       '-quality',
       String(quality),
       '-loop',
