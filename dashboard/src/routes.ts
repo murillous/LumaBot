@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { SCREENS } from '#extensions.ts';
 import { matchPath, type PageProps } from '#lib/router.tsx';
 import { Ai } from '#pages/Ai.tsx';
 import { Audit } from '#pages/Audit.tsx';
@@ -11,12 +12,10 @@ import { Overview } from '#pages/Overview.tsx';
 import { Plugins } from '#pages/Plugins.tsx';
 import { Users } from '#pages/Users.tsx';
 
-export const GROUPS = ['Bot', 'Observabilidade', 'Administração'] as const;
-export type Group = (typeof GROUPS)[number];
-
 interface Base {
   readonly label: string;
-  readonly group: Group;
+  /** Grupo do menu; um que não está entre os do app vira grupo novo, depois deles. */
+  readonly group: string;
   /** Permissão da API que a tela lê (`x-permission` da spec); sem ela, qualquer pessoa logada. */
   readonly permission?: string;
 }
@@ -35,9 +34,10 @@ export interface Screen extends Base {
 }
 
 /**
- * Tabela única de telas e menu. Tela nova é uma linha aqui e o arquivo em `pages/`.
+ * Tabela das telas do app e menu. Tela nova é uma linha aqui e o arquivo em `pages/`; tela de um
+ * build próprio vem de `#extensions.ts`.
  */
-export const ENTRIES: readonly Screen[] = [
+const APP_ENTRIES: readonly Screen[] = [
   // A Visão geral junta várias leituras, cada uma com a permissão própria: a tela abre para
   // qualquer pessoa logada e esconde por seção o que ela não pode ver.
   { label: 'Visão geral', group: 'Bot', paths: ['/'], page: Overview },
@@ -92,6 +92,14 @@ export const ENTRIES: readonly Screen[] = [
     page: Keys,
   },
   { label: 'Minha conta', group: 'Administração', menu: false, paths: ['/conta'], page: Conta },
+];
+
+/** As do app primeiro: num caminho repetido, a tela do app vence a de fora. */
+export const ENTRIES: readonly Screen[] = [...APP_ENTRIES, ...SCREENS];
+
+/** Os grupos do app na ordem do menu e, depois, os que só as telas de fora trazem. */
+export const GROUPS: readonly string[] = [
+  ...new Set(['Bot', 'Observabilidade', 'Administração', ...ENTRIES.map((e) => e.group)]),
 ];
 
 /** A tela do caminho e os parâmetros dele; `null` quando nenhuma casa. */

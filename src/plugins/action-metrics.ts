@@ -3,7 +3,7 @@
 
 import type { LogEvent, LogFields, Logger, Message, ServiceAccess } from '@usebridger/core';
 import type { MetricsService } from '@usebridger/plugin-metrics';
-import { recordUsage, type UsageOutcome } from '#plugins/usage/usage.ts';
+import { recordUsage, type UsageEntry, type UsageOutcome } from '#plugins/usage/usage.ts';
 
 export interface ActionEvents {
   /** Ação feita (`info`). */
@@ -34,6 +34,8 @@ export interface ActionStep {
   refuse(reason: string): void;
   /** Campos a mais na linha de log do fim (tamanho, resultado...). */
   note(fields: LogFields): void;
+  /** Quantidade e custo da ação (duração do áudio, custo da IA), que vão junto para o `usage`. */
+  measure(fields: Pick<UsageEntry, 'seconds' | 'cost'>): void;
 }
 
 /** Onde a ação roda: o log e, se foi a pedido de alguém, a mensagem dele (vai para o `usage`). */
@@ -75,9 +77,15 @@ export function actionTracker(
     buckets: [...spec.buckets],
   });
   return async ({ log, message }, kind, work, fields = {}) => {
+    let measured: Pick<UsageEntry, 'seconds' | 'cost'> = {};
     const used = async (outcome: UsageOutcome) => {
       if (services && message) {
-        await recordUsage(services, log, message, { action: spec.metric, kind, outcome });
+        await recordUsage(services, log, message, {
+          action: spec.metric,
+          kind,
+          outcome,
+          ...measured,
+        });
       }
     };
     const start = performance.now();
@@ -95,6 +103,9 @@ export function actionTracker(
         },
         note: (more) => {
           noted = { ...noted, ...more };
+        },
+        measure: (more) => {
+          measured = { ...measured, ...more };
         },
       });
       if (refused !== undefined) {

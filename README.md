@@ -98,7 +98,7 @@ próprio número não funciona, porque o middleware `ignore-self` barra as mensa
 sinal mata o processo, para o caso de o encerramento travar.
 
 Quando a reconexão desiste (outro processo assumiu o número, `replaced`, ou erro de configuração,
-`fatal`), o core loga o motivo e o plugin `give-up` faz o `bot.ts` encerrar com código de saída 1:
+`fatal`), o core loga o motivo e o plugin `give-up` faz o bot encerrar com código de saída 1:
 o supervisor (systemd, pm2) vê a falha. Queda de rede e sessão deslogada não entram aqui: o bot
 reconecta ou pede novo pareamento.
 
@@ -216,8 +216,10 @@ stdout.
 
 ## Plugins
 
-Ficam em `src/plugins/` e entram na lista do `createBot` em `src/bot.ts`. Dos oficiais do Bridger,
-o app carrega o `metrics`.
+Ficam em `src/plugins/` e entram na lista do `createBot` em `src/luma-bot.ts`. Dos oficiais do
+Bridger, o app carrega o `metrics`. Uma instância com plugins próprios importa essa composição
+(`runLumaBot({ extraPlugins, middlewares })`) em vez de copiá-la: ver
+[composicao.md](docs/composicao.md).
 
 | Plugin | O que faz |
 | --- | --- |

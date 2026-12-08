@@ -30,6 +30,19 @@ transcribe(media: Media, options?: { signal; by }): Promise<string>  // by: mens
 editar este. Devolve o texto, ou `[áudio ininteligível]` / `[áudio sem conteúdo]`; lança
 `AudioTooLargeError` (acima de `maxBytes`) e `AiUnavailableError`.
 
+## Uso
+
+Cada transcrição a pedido de alguém (comando, tool ou o `by` do serviço) vai para o
+[`usage`](usage.md) com `action: transcribe`, `kind: audio`, e:
+
+- `seconds`: a duração do áudio. O `Media` do kernel não traz a duração, então ela sai dos bytes
+  do OGG/Opus (a nota de voz do WhatsApp). Outro formato (MP3, M4A) vai **sem** o campo, nunca com
+  0.
+- `cost`: o custo da IA em US$, pelo `aiMetrics.cost` (a tabela `prices` do
+  [`ai-metrics`](ai-metrics.md#custo)). Sem o `ai-metrics` ou sem preço para o modelo que
+  respondeu, vai sem o campo. O `generate` vai sem `actor`, então a transcrição não vira também
+  uma linha `kind: reply`.
+
 ## Modelo da transcrição
 
 Nem todo modelo tem entrada de áudio (o DeepSeek não tem). `models` troca a cadeia **só** para

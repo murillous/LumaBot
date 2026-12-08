@@ -33,6 +33,56 @@ pnpm --filter @lumabot/dashboard preview  # http://localhost:4173, serve o build
 Na raiz, `pnpm start:all` sobe o bot (`dist/main.mjs`) e esse `preview` juntos, depois do
 `pnpm build`.
 
+## Telas de um build próprio
+
+Quem faz o build do dashboard a partir deste repositório (como submódulo, por exemplo em
+`vendor/lumabot`) pode somar telas sem editar `src/routes.ts`. As telas do app vêm de
+`src/routes.ts` e as de fora de `#extensions.ts`, que aqui é `src/extensions.ts`, vazio. O build
+próprio troca esse módulo por um arquivo dele com `LUMA_DASHBOARD_EXTENSIONS` (caminho absoluto, ou
+relativo à pasta `dashboard/`):
+
+```ts
+// dashboard-ext/extensions.ts, no repositório de fora
+import type { Screen } from '#routes.ts';
+import { Subscribers } from './Subscribers.tsx';
+
+export const SCREENS: readonly Screen[] = [
+  {
+    label: 'Assinantes',
+    group: 'Cobrança',
+    permission: 'users.manage',
+    paths: ['/assinantes', '/assinantes/:id'],
+    page: Subscribers,
+  },
+];
+```
+
+```sh
+# Gera vendor/lumabot/dashboard/dist
+LUMA_DASHBOARD_EXTENSIONS="$PWD/dashboard-ext/extensions.ts" pnpm -C vendor/lumabot --filter @lumabot/dashboard build
+```
+
+O mesmo vale para `dev` e `preview`, e a variável pode ir no `dashboard/.env`.
+
+- Cada `Screen` segue as regras das do app: `permission` é a `x-permission` da spec (sem ela, o
+  item some do menu e a rota mostra "Sem permissão"), `menu: false` tira a tela do menu, e o
+  primeiro caminho é o do item.
+- `group` com um nome que não está entre os do app cria um grupo novo, depois de Administração,
+  na ordem em que as telas aparecem. Um nome que já existe põe o item no fim desse grupo.
+- As telas de fora vêm depois das do app: num caminho repetido, a do app vence.
+- No arquivo de fora, `#` aponta para o `src/` do dashboard (`#components/ui.tsx`,
+  `#lib/router.tsx`, `#components/context.tsx` com `useApi` e `useSession`). Os arquivos do
+  próprio repositório de fora entram por caminho relativo (`./`). De `#routes.ts`, só
+  `import type`: o valor cria um ciclo com `routes.ts`.
+- React, React DOM e React Query saem sempre do `node_modules` do dashboard (uma cópia só); o
+  Tailwind também varre a pasta do arquivo de fora, então as classes dele entram no CSS.
+- O cliente tipado (`useApi().client`) só conhece as rotas da spec deste repositório; rota que só
+  existe no bot de fora precisa de `fetch` próprio (mesma origem, o cookie da sessão vai junto) ou
+  de tipos do lado de lá.
+- O typecheck do arquivo de fora é do repositório de fora, por exemplo um `tsconfig` com
+  `"paths": { "#*": ["./vendor/lumabot/dashboard/src/*"] }` e as mesmas opções do
+  `dashboard/tsconfig.json`.
+
 ## API tipada
 
 `openapi.json` e `src/lib/api-types.d.ts` são versionados. Rode ao mudar rota de plugin
@@ -48,7 +98,8 @@ spec.
 
 ## Estrutura
 
-- `src/routes.ts`: tabela única de telas e menu, com a permissão de cada uma. `menu: false` tira a tela dos grupos do menu
+- `src/routes.ts`: tabela de telas e menu, com a permissão de cada uma; `src/extensions.ts` é o
+  encaixe vazio das telas de um build próprio. `menu: false` tira a tela dos grupos do menu
   sem tirá-la das rotas (Minha conta, `/conta`, que o rodapé da sidebar abre).
 - `src/pages/`: uma tela por arquivo; tela grande pode ter a pasta `src/pages/<tela>/` com as
   seções e as queries dela (a Visão geral usa `pages/overview/`). Todo título de tela é

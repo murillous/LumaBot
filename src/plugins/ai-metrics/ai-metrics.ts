@@ -1,5 +1,6 @@
 import { definePlugin, type PluginDefinition } from '@usebridger/core';
 import type { CounterQueryRow, HistogramQueryRow, QueryRow } from '@usebridger/plugin-metrics';
+import type { LanguageModelUsage } from 'ai';
 import { z } from 'zod';
 import type { AiAttempt } from '#plugins/ai/ai.ts';
 import { type AiSummary, attemptCost, type Price, summarize } from './summary.ts';
@@ -13,6 +14,11 @@ export interface AiMetricsService {
    * Lê o serviço `metrics`: o que ainda não foi gravado no storage entra pela memória dele.
    */
   summary(options?: { days?: number; model?: string; purpose?: string }): Promise<AiSummary>;
+  /**
+   * US$ de uma resposta de `model` com este `usage`, pela tabela `prices`; `null` se o modelo não
+   * tem preço. Serve a quem chama o `generate` e registra o custo no próprio `usage`.
+   */
+  cost(model: string, usage: LanguageModelUsage): number | null;
 }
 
 declare module '@usebridger/core' {
@@ -165,6 +171,7 @@ export const aiMetrics: PluginDefinition = definePlugin({
           range,
         );
       },
+      cost: (model, usage) => attemptCost(prices, model, usage),
     });
   },
 });

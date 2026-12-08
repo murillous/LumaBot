@@ -143,3 +143,24 @@ it('o track registra o uso de quem pediu, pelo personId, com o resultado', async
     ['5511999@s.whatsapp.net', 'grupo@g.us', 'sticker', 'media', 'error'],
   ]);
 });
+
+it('soma os segundos informados no agregado, e linha sem segundos fica sem o campo', async () => {
+  const { service, entries } = await start();
+  await service.record(entry({ action: 'transcribe', kind: 'audio', seconds: 12.5 }));
+  await service.record(entry({ action: 'transcribe', kind: 'audio', seconds: 30 }));
+  // Áudio de duração desconhecida conta na linha, sem somar segundos.
+  await service.record(entry({ action: 'transcribe', kind: 'audio' }));
+  await service.record(entry());
+
+  const rows = await service.history(entry().actor);
+
+  expect(rows).toContainEqual(
+    expect.objectContaining({ action: 'transcribe', count: 3, seconds: 42.5 }),
+  );
+  const sticker = rows.find((r) => r.action === 'sticker');
+  expect(sticker).toMatchObject({ count: 1 });
+  expect(sticker).not.toHaveProperty('seconds');
+  // O observer recebe a entrada como veio: com os segundos ou sem o campo.
+  expect(entries[0]).toMatchObject({ seconds: 12.5 });
+  expect(entries[2]).not.toHaveProperty('seconds');
+});

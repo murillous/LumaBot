@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { type ActionSpec, trackerFor } from '#plugins/action-metrics.ts';
 import { AiUnavailableError, chainItem } from '#plugins/ai/ai.ts';
 import { aiTool, fail, mediaMessage, ok } from '#plugins/ai/tools.ts';
+import type {} from '#plugins/ai-metrics/ai-metrics.ts';
 import { mediaOf } from '#plugins/media-command.ts';
 import { TRANSCRIBE_DONE, TRANSCRIBE_FAILED, TRANSCRIBE_REFUSED } from './log-events.ts';
 
@@ -80,6 +81,22 @@ function resultOf(text: string): string {
   return 'text';
 }
 
+/**
+ * Duração em segundos de um OGG/Opus (a nota de voz do WhatsApp), ou `undefined` se não der para
+ * saber. O `Media` do kernel não traz a duração, então ela sai dos bytes: a posição (granule) da
+ * última página, em amostras de 48 kHz, menos o pre-skip do cabeçalho `OpusHead`. Outro formato
+ * (MP3, M4A) fica sem duração, em vez de um valor chutado.
+ */
+export function oggOpusSeconds(data: Buffer): number | undefined {
+  const head = data.indexOf('OpusHead');
+  const last = data.lastIndexOf('OggS');
+  if (head < 0 || last < 0 || last + 14 > data.length || head + 12 > data.length) return undefined;
+  const samples = Number(data.readBigInt64LE(last + 6)) - data.readUInt16LE(head + 10);
+  // Granule -1 (página sem fim de pacote) ou arquivo truncado: sem duração confiável.
+  if (!(samples > 0)) return undefined;
+  return Math.round((samples / 48_000) * 1000) / 1000;
+}
+
 /** `audio/ogg; codecs=opus` → `audio/ogg`: os providers não aceitam os parâmetros do WhatsApp. */
 export function audioMediaType(mimetype: string): string {
   const base = (mimetype.split(';')[0] ?? '').trim().toLowerCase();
@@ -129,7 +146,7 @@ export const transcribe: PluginDefinition = definePlugin({
           if (media.size !== null && media.size > maxBytes) throw new AudioTooLargeError();
           const data = await media.download();
           if (data.length > maxBytes) throw new AudioTooLargeError();
-          const { text } = await ai.generate({
+          const { text, model, usage } = await ai.generate({
             purpose: 'transcribe',
             messages: [
               {
@@ -145,6 +162,16 @@ export const transcribe: PluginDefinition = definePlugin({
           });
           const transcript = text.trim();
           step.note({ bytes: data.length, result: resultOf(transcript) });
+          // O `generate` vai sem `actor`: o custo entra na linha da transcrição, não numa de
+          // resposta à parte, para a mesma transcrição não contar duas vezes no `usage`.
+          const seconds = oggOpusSeconds(data);
+          const cost = ctx.services.has('aiMetrics')
+            ? ctx.services.get('aiMetrics').cost(model, usage)
+            : null;
+          step.measure({
+            ...(seconds !== undefined && { seconds }),
+            ...(cost !== null && { cost }),
+          });
           return transcript;
         }),
     };

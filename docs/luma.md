@@ -17,6 +17,9 @@ Para toda mensagem que nenhum comando consumiu e que não veio de outro bot:
 | Conversa privada | Sempre |
 | Grupo | A mensagem **cita** uma fala da Luma, **tem o nome dela** (`names`, em qualquer ponto do texto) ou **menciona** a Luma |
 
+A regra é uma função só, a mesma do serviço `luma.addressed` (abaixo): quem precisa saber antes
+dela se a mensagem a chama (a cota de uma instância) pergunta a ela em vez de copiar a regra.
+
 Ao decidir responder, a Luma **reivindica** a mensagem (`claim()`) antes de qualquer `await`, para
 o [`spontaneous`](spontaneous.md) não reagir à mesma mensagem. Mensagem de grupo que não é com ela
 entra na transcrição do chat e fica por isso.
@@ -166,7 +169,18 @@ outro erro responde uma frase de `errorReplies` e vai para o log. A causa nunca 
 ```ts
 personas.list(chatId) / active(chatId) / select(chatId, key) / create(chatId, description, signal?) / remove(chatId, key)
 clearHistory(message)   // esquece a conversa do chat; a memória longa fica
+addressed(message, text?) // a mensagem chama a Luma? A regra de "Quando responde"
 ```
+
+`addressed` diz se a Luma responderia a mensagem: não veio de bot e é privada, cita fala dela, tem
+um dos `names` ou a menciona. É a mesma função que o listener dela usa, então as duas respostas
+nunca divergem. `text` é o texto de trabalho (o `ctx.text` de um middleware); sem ele, vale o
+`message.text`. Não sabe se um comando ou outro plugin já consumiu a mensagem: isso é do evento,
+não da mensagem.
+
+Lê a config do setup atual: depois de um reload com `names` novos, o serviço novo segue os novos.
+Quem guarda a referência no `setup` declara `dependsOn: { luma: '^0.1.0' }`, para o reload em
+cascata entregar a nova; sem isso, chame `ctx.services.get('luma')` a cada uso.
 
 Uso opcional de outros plugins: `ctx.services.has('luma')`.
 

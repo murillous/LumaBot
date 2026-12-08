@@ -1,13 +1,22 @@
+import type { PluginDefinition } from '@usebridger/core';
+import { metrics } from '@usebridger/plugin-metrics';
 import { createTestBot, fixtures, type TestBot } from '@usebridger/testing';
 import { APICallError } from 'ai';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ai } from '#plugins/ai/ai.ts';
 import { fakeProvider, scripted } from '#plugins/ai/testing.ts';
 import { aiToolsProbe, toolResult } from '#plugins/ai/tools-probe.ts';
+import { aiMetrics } from '#plugins/ai-metrics/ai-metrics.ts';
 import { observedBot } from '#plugins/observe-probe.ts';
 import { usage } from '#plugins/usage/usage.ts';
 import { usageProbe } from '#plugins/usage/usage-testing.ts';
-import { audioMediaType, SILENT, transcribe, UNINTELLIGIBLE } from './transcribe.ts';
+import {
+  audioMediaType,
+  oggOpusSeconds,
+  SILENT,
+  transcribe,
+  UNINTELLIGIBLE,
+} from './transcribe.ts';
 
 let bot: TestBot | undefined;
 afterEach(async () => {
@@ -233,4 +242,58 @@ it('a transcrição conta no usage de quem pediu', async () => {
   expect(probe.entries).toEqual([
     expect.objectContaining({ action: 'transcribe', kind: 'audio', outcome: 'ok' }),
   ]);
+});
+
+describe('duração e custo no usage', () => {
+  // US$ 1 por token: as 3 de entrada e as 2 de saída do modelo falso custam 5.
+  const perToken = { inputPerMillion: 1_000_000, outputPerMillion: 1_000_000 };
+
+  async function withUsage(extra: PluginDefinition[] = [], pluginConfig = {}) {
+    const probe = usageProbe();
+    bot = await createTestBot({
+      plugins: [ai, fakeProvider({ a: scripted('oi') }), transcribe, usage, probe.plugin, ...extra],
+      pluginConfig: { ai: { models: [{ model: 'fake:a' }] }, ...pluginConfig },
+    });
+    return probe.entries;
+  }
+
+  it('a nota de voz (OGG/Opus) informa a duração do áudio', async () => {
+    const entries = await withUsage();
+
+    await bot?.receive({ text: '!t', voice: fixtures.voice() });
+
+    // A fixture tem 1 s de áudio.
+    expect(entries).toEqual([
+      expect.objectContaining({ action: 'transcribe', kind: 'audio', outcome: 'ok', seconds: 1 }),
+    ]);
+    // Sem o `ai-metrics`, não há tabela de preços: sem custo.
+    expect(entries[0]).not.toHaveProperty('cost');
+  });
+
+  it('áudio de duração desconhecida (MP3) vai sem o campo, nunca com zero', async () => {
+    const entries = await withUsage();
+
+    await bot?.receive({ text: '!t', audio: fixtures.audio() });
+
+    expect(entries).toEqual([expect.objectContaining({ action: 'transcribe', outcome: 'ok' })]);
+    expect(entries[0]).not.toHaveProperty('seconds');
+  });
+
+  it('com o ai-metrics e o preço do modelo, informa o custo da IA', async () => {
+    const entries = await withUsage([metrics, aiMetrics], {
+      'ai-metrics': { prices: { 'fake:a': perToken } },
+    });
+
+    await bot?.receive({ text: '!t', voice: fixtures.voice() });
+
+    expect(entries).toEqual([
+      expect.objectContaining({ action: 'transcribe', kind: 'audio', seconds: 1, cost: 5 }),
+    ]);
+  });
+});
+
+describe('oggOpusSeconds', () => {
+  it('sem cabeçalho Opus, não chuta duração', () => {
+    expect(oggOpusSeconds(Buffer.from('não é ogg'))).toBeUndefined();
+  });
 });
