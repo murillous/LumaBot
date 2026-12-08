@@ -56,6 +56,7 @@ describe('catálogo do app', () => {
       'cancel_reminder',
       'chat_info',
       'create_reminder',
+      'create_sound_sticker',
       'create_sticker',
       'download_audio',
       'download_media',
