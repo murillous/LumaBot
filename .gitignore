@@ -5,3 +5,4 @@ coverage/
 dist/
 # Banco do app (credenciais do WhatsApp incluídas).
 data/
+logs/
