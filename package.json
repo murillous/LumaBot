@@ -34,7 +34,7 @@
     "@usebridger/core": "^0.13.0",
     "@usebridger/plugin-metrics": "^0.3.3",
     "@usebridger/storage-sqlite": "^0.3.6",
-    "@usebridger/transport-baileys": "^0.7.0",
+    "@usebridger/transport-baileys": "^0.7.1",
     "ai": "^7.0.142",
     "node-webpmux": "^3.2.1",
     "pdf-lib": "^1.17.1",
