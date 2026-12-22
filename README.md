@@ -1,11 +1,11 @@
 # LumaBot
 
-[![CI](https://github.com/murillous/LumaBot/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/murillous/LumaBot/actions/workflows/ci.yml)
+[![CI](https://github.com/thera-org/LumaBot/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/thera-org/LumaBot/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-339933?logo=nodedotjs&logoColor=white)](.nvmrc)
 [![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![Bridger](https://img.shields.io/npm/v/@usebridger/core?label=bridger&color=6E56CF)](https://github.com/thera-org/usebridger)
-[![Licença](https://img.shields.io/github/license/murillous/LumaBot)](LICENSE)
+[![Licença](https://img.shields.io/github/license/thera-org/LumaBot)](LICENSE)
 
 Bot de WhatsApp com a **Luma**, assistente virtual com personalidade: conversa por IA (Gemini,
 OpenAI, Claude, DeepSeek), faz e edita figurinhas, transcreve áudio, resume a conversa, agenda lembretes e
