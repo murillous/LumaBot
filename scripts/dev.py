@@ -3,15 +3,17 @@
 
 Uso: python scripts/dev.py <comando> [opções]
   start [--all]     sobe o bot (`pnpm dev`, sem build). Com --all, bot + dashboard (`pnpm start:all`, precisa de build)
-  stop              derruba o que o `start` subiu
+  stop              encerra o que o `start` subiu (à força só se não sair a tempo)
   restart [--all]   stop + start
   status            mostra se está no ar e o /health da API
   logs [N]          acompanha o log a partir das últimas N linhas (padrão 30); Ctrl+C sai
   tail [N]          imprime as últimas N linhas (padrão 50) e sai; serve para quem não segue o log
 """
+import ctypes
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -21,8 +23,10 @@ import urllib.request
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGS = os.path.join(RAIZ, "logs")
 LOG = os.path.join(LOGS, "luma.log")
+LOG_ANTERIOR = os.path.join(LOGS, "luma.anterior.log")
 ESTADO = os.path.join(LOGS, "dev_state.json")
 API_PORTA = 3000
+STOP_ESPERA_S = 20
 # No Windows o pnpm é um .cmd: o CreateProcess só o encontra pelo caminho completo.
 PNPM = shutil.which("pnpm") or "pnpm"
 WINDOWS = os.name == "nt"
@@ -90,13 +94,19 @@ def start(todos):
         erro("--all usa o build em dist/: rode 'pnpm build' antes")
     cmd = [PNPM, "start:all" if todos else "dev"]
     os.makedirs(LOGS, exist_ok=True)
-    # Processo destacado: sobrevive ao terminal e o stop mata a árvore inteira (pnpm -> node -> filhos).
+    # Processo destacado: sobrevive ao terminal e o stop alcança a árvore inteira (pnpm -> node -> filhos).
     if WINDOWS:
-        destacar = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
+        # O console próprio (NO_WINDOW) já isola. CREATE_NEW_PROCESS_GROUP faria a árvore ignorar o Ctrl+C
+        # do stop, e quem chama o script pode passar essa mesma marca por herança: a linha abaixo a limpa.
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
+        destacar = {"creationflags": subprocess.CREATE_NO_WINDOW}
     else:
         destacar = {"start_new_session": True}
     # UTF-8 no log: sem isso o Node herda o codepage do console e acentos saem quebrados.
     env = dict(os.environ, FORCE_COLOR="0", NO_COLOR="1", PYTHONIOENCODING="utf-8")
+    if os.path.exists(LOG):
+        # Cópia, não rename: o Windows recusa renomear se um `logs` estiver com o arquivo aberto.
+        shutil.copyfile(LOG, LOG_ANTERIOR)
     with open(LOG, "w", encoding="utf-8") as f:
         pid = subprocess.Popen(cmd, cwd=RAIZ, env=env, stdout=f, stderr=subprocess.STDOUT,
                                stdin=subprocess.DEVNULL, **destacar).pid
@@ -113,18 +123,49 @@ def start(todos):
     ok("Processo vivo, API ainda subindo. Veja: python scripts/dev.py tail")
 
 
+# O Ctrl+C só alcança quem está no mesmo console, então um processo à parte entra no console do bot e o envia.
+CTRL_C = """
+import ctypes, sys
+k = ctypes.windll.kernel32
+k.FreeConsole()
+if not k.AttachConsole(int(sys.argv[1])):
+    sys.exit(1)
+k.SetConsoleCtrlHandler(None, True)
+sys.exit(0 if k.GenerateConsoleCtrlEvent(0, 0) else 1)
+"""
+
+
+def sinalizar(pid, forcar):
+    if WINDOWS:
+        cmd = ["taskkill", "/PID", str(pid), "/T", "/F"] if forcar else [sys.executable, "-c", CTRL_C, str(pid)]
+        subprocess.run(cmd, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+        return
+    try:
+        os.killpg(pid, signal.SIGKILL if forcar else signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+
+
+def esperar_fim(pid, segundos):
+    limite = time.monotonic() + segundos
+    while vivo(pid):
+        if time.monotonic() > limite:
+            return False
+        time.sleep(0.3)
+    return True
+
+
 def stop():
     pid = carregar_estado().get("pid")
     if vivo(pid):
         info(f"Parando PID {pid}")
-        if WINDOWS:
-            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
-        else:
-            import signal
-            try:
-                os.killpg(pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+        # Saída limpa primeiro: o bot fecha a conexão e devolve a sessão, que o próximo start usa sem esperar.
+        sinalizar(pid, forcar=False)
+        if not esperar_fim(pid, STOP_ESPERA_S):
+            info(f"Não saiu em {STOP_ESPERA_S}s; encerrando à força")
+            sinalizar(pid, forcar=True)
+            if not esperar_fim(pid, 5):
+                erro(f"o PID {pid} continua vivo")
     if os.path.exists(ESTADO):
         os.remove(ESTADO)
     ok("Parado.")
