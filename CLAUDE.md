@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Repositório do **LumaBot**, o bot de WhatsApp da Luma. O kernel é o
-[Bridger](https://github.com/murillous/usebridger) (`@usebridger/*`, consumido do npm): kernel,
+[Bridger](https://github.com/thera-org/usebridger) (`@usebridger/*`, consumido do npm): kernel,
 plugins oficiais, roadmap e ADRs do kernel vivem lá. Se o app precisa de algo que o kernel não
 tem, a lacuna é do Bridger — abra a issue no `usebridger`, não contorne aqui.
 

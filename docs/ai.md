@@ -272,9 +272,9 @@ Lacunas do kernel que apareceram na extração e o que cada uma deixa provisóri
 
 | Issue | Lacuna | Provisório aqui |
 | --- | --- | --- |
-| [usebridger#344](https://github.com/murillous/usebridger/issues/344) | `outbound.sent` sem o texto e o id do envio | o `ai-context` grava a fala do bot pelo `record`/`respond` |
-| [usebridger#345](https://github.com/murillous/usebridger/issues/345) | Mover um segredo de um plugin para outro | o legado `ai.keys` e o `legacyKey()` ([ai-providers.md](ai-providers.md#chaves-de-antes-compatibilidade)) |
-| [usebridger#346](https://github.com/murillous/usebridger/issues/346) | Id estável da pessoa entre chats | o `personId` (`ai/person-id.ts`) fixa o JID do WhatsApp |
-| [usebridger#347](https://github.com/murillous/usebridger/issues/347) | Ler a auditoria no `@usebridger/testing` | cópia do `auditReader` em `ai-context/testing.ts` |
+| [usebridger#344](https://github.com/thera-org/usebridger/issues/344) | `outbound.sent` sem o texto e o id do envio | o `ai-context` grava a fala do bot pelo `record`/`respond` |
+| [usebridger#345](https://github.com/thera-org/usebridger/issues/345) | Mover um segredo de um plugin para outro | o legado `ai.keys` e o `legacyKey()` ([ai-providers.md](ai-providers.md#chaves-de-antes-compatibilidade)) |
+| [usebridger#346](https://github.com/thera-org/usebridger/issues/346) | Id estável da pessoa entre chats | o `personId` (`ai/person-id.ts`) fixa o JID do WhatsApp |
+| [usebridger#347](https://github.com/thera-org/usebridger/issues/347) | Ler a auditoria no `@usebridger/testing` | cópia do `auditReader` em `ai-context/testing.ts` |
 
-A mudança de repositório é a [usebridger#348](https://github.com/murillous/usebridger/issues/348).
+A mudança de repositório é a [usebridger#348](https://github.com/thera-org/usebridger/issues/348).

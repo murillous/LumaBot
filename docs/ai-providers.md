@@ -57,7 +57,7 @@ chaves de antes continuam valendo sem ninguém redigitar:
 - **No arquivo de config** (`pluginConfig.ai.keys`): vale pelo mesmo legado das chaves salvas.
 
 O legado sai quando o Bridger souber migrar um segredo de um plugin para outro
-([usebridger#345](https://github.com/murillous/usebridger/issues/345)). Até lá, o campo
+([usebridger#345](https://github.com/thera-org/usebridger/issues/345)). Até lá, o campo
 `ai.keys` só existe para leitura: a tela IA não grava mais nele.
 
 ## Provider novo por chave
