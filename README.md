@@ -4,17 +4,17 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24-339933?logo=nodedotjs&logoColor=white)](.nvmrc)
 [![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
-[![Bridger](https://img.shields.io/npm/v/@usebridger/core?label=bridger&color=6E56CF)](https://github.com/murillous/usebridger)
+[![Bridger](https://img.shields.io/npm/v/@usebridger/core?label=bridger&color=6E56CF)](https://github.com/thera-org/usebridger)
 [![Licença](https://img.shields.io/github/license/murillous/LumaBot)](LICENSE)
 
 Bot de WhatsApp com a **Luma**, assistente virtual com personalidade: conversa por IA (Gemini,
 OpenAI, Claude, DeepSeek), faz e edita figurinhas, transcreve áudio, resume a conversa, agenda lembretes e
 baixa vídeos de links.
 
-O LumaBot é escrito sobre o [Bridger](https://github.com/murillous/usebridger) (`@usebridger/*` no
+O LumaBot é escrito sobre o [Bridger](https://github.com/thera-org/usebridger) (`@usebridger/*` no
 npm). Este repositório só compõe o bot: transport
-([Baileys](https://github.com/murillous/usebridger/blob/develop/packages/transport-baileys/docs/README.md)),
-storage ([SQLite](https://github.com/murillous/usebridger/blob/develop/packages/storage-sqlite/docs/README.md))
+([Baileys](https://github.com/thera-org/usebridger/blob/develop/packages/transport-baileys/docs/README.md)),
+storage ([SQLite](https://github.com/thera-org/usebridger/blob/develop/packages/storage-sqlite/docs/README.md))
 e os plugins da Luma, e cuida do processo (sinais, código de saída). O kernel, os plugins oficiais
 e o roadmap vivem no `usebridger`: bug ou feature do Bridger vai para lá.
 
@@ -142,7 +142,7 @@ O app gera, com permissão 0600 na pasta do banco, o `data/bootstrap-token` e o 
 
 - **Não apague nem troque o `secret.key`** com segredos salvos: o boot falha com `undecryptable`.
   Para trocar a chave, siga a
-  [rotação do core](https://github.com/murillous/usebridger/blob/develop/packages/core/docs/config.md#segredos-cifrados-no-storage)
+  [rotação do core](https://github.com/thera-org/usebridger/blob/develop/packages/core/docs/config.md#segredos-cifrados-no-storage)
   com `BRIDGER_SECRET_KEY` e `BRIDGER_SECRET_KEY_PREVIOUS`.
 - **Backup:** quem tem o banco e o `secret.key` tem os segredos. Guarde um backup da pasta `data/`
   como guardaria o `.env`.
@@ -187,7 +187,7 @@ Há dois tipos de config:
 - **Do app:** as variáveis `LUMABOT_*` abaixo, lidas em `src/config.ts`. Só mudam os padrões.
 - **Dos plugins:** pelas telas IA e Plugins do dashboard ou por variável no padrão do core,
   `BRIDGER_<PLUGIN>__<CAMPO>`
-  ([Config do core](https://github.com/murillous/usebridger/blob/develop/packages/core/docs/config.md)).
+  ([Config do core](https://github.com/thera-org/usebridger/blob/develop/packages/core/docs/config.md)).
   A variável vence o dashboard, que passa a mostrar o campo como `env`, sem edição. Os campos de
   cada plugin estão na doc dele ([Plugins](#plugins)).
 
@@ -297,7 +297,7 @@ Serve para um agente ler o log enquanto você testa no WhatsApp. Pare antes qual
 outro terminal: a porta 3000 e a sessão do WhatsApp são exclusivas.
 
 Os testes sobem cada plugin num bot de verdade sobre o transport falso do
-[`@usebridger/testing`](https://github.com/murillous/usebridger/blob/develop/packages/testing/docs/README.md).
+[`@usebridger/testing`](https://github.com/thera-org/usebridger/blob/develop/packages/testing/docs/README.md).
 Os de figurinha rodam o FFmpeg, então pedem os mesmos [requisitos](#requisitos) do bot. O CI ([`ci.yml`](.github/workflows/ci.yml)) roda lint,
 typecheck, testes e build em todo push e PR para `main`/`develop`.
 

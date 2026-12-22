@@ -54,7 +54,7 @@ outra:
    a próxima figurinha.
 
 A espera é a resposta esperada do kernel
-([conversas](https://github.com/murillous/usebridger/blob/develop/packages/core/docs/conversations.md)):
+([conversas](https://github.com/thera-org/usebridger/blob/develop/packages/core/docs/conversations.md)):
 vale 2 minutos, só para quem mandou o `!sa`, naquele chat, e fica em memória (um restart a perde).
 A figurinha segue como veio (estática ou animada, em loop), com o EXIF trocado pelo do pacote e o
 `sound-sha256`; o som vai até 20 s. Se a pessoa manda outra coisa, a espera acaba e o bot responde
@@ -88,7 +88,7 @@ Outros plugins usam a figurinha pelo `ctx.services.get('sticker')`, sem importar
 Dois jeitos de compor:
 
 - **Estender** (`sticker-text`): contribua ao ponto de extensão `sticker.steps`
-  ([ADR 0096 do Bridger](https://github.com/murillous/usebridger) e `services.md`), com
+  ([ADR 0096 do Bridger](https://github.com/thera-org/usebridger) e `services.md`), com
   `dependsOn: { sticker: '^1.0.0' }`. A etapa recebe o PNG 512×512 e o `{ text }` do comando e
   devolve outro PNG 512×512; roda na ordem de carga dos contribuidores, depois do redimensionamento
   e antes do WebP. O registry tira a contribuição no teardown, reload e disable de quem a fez: não
@@ -223,7 +223,7 @@ conversão.
 
 Os textos ao usuário ficam em `messages` e a config do bot os sobrescreve
 (`stickerPack` → `BRIDGER_STICKER__MESSAGES__STICKER_PACK`, ver
-[Config](https://github.com/murillous/usebridger/blob/develop/packages/core/docs/config.md)).
+[Config](https://github.com/thera-org/usebridger/blob/develop/packages/core/docs/config.md)).
 Isso inclui `stickerPack` e `stickerAuthor`, o nome e o autor do pacote que o WhatsApp mostra
 nos detalhes da figurinha (gravados no EXIF do WebP), também nas figurinhas do `!downloadsticker`.
 `{prefix}` nos textos de uso vira o prefixo do chat. O `sticker-text` não tem textos, só o

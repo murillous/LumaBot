@@ -179,17 +179,17 @@ importers:
         specifier: ^4.0.95
         version: 4.0.95(zod@4.6.5)
       '@usebridger/core':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.13.1
+        version: 0.13.1
       '@usebridger/plugin-metrics':
-        specifier: ^0.3.3
-        version: 0.3.3
+        specifier: ^0.3.4
+        version: 0.3.4
       '@usebridger/storage-sqlite':
-        specifier: ^0.3.6
-        version: 0.3.6
+        specifier: ^0.3.7
+        version: 0.3.7
       '@usebridger/transport-baileys':
-        specifier: ^0.7.1
-        version: 0.7.1(sharp@0.35.5(@types/node@24.19.1))
+        specifier: ^0.7.2
+        version: 0.7.2(sharp@0.35.5(@types/node@24.19.1))
       ai:
         specifier: ^7.0.142
         version: 7.0.142(zod@4.6.5)
@@ -222,8 +222,8 @@ importers:
         specifier: ^0.12.2
         version: 0.12.2
       '@usebridger/testing':
-        specifier: ^0.8.0
-        version: 0.8.0(vitest@5.0.3(@opentelemetry/api@1.10.0)(@types/node@24.19.1)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.1)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: ^0.8.1
+        version: 0.8.1(vitest@5.0.3(@opentelemetry/api@1.10.0)(@types/node@24.19.1)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.1)(jiti@2.7.0)(yaml@2.9.1)))
       tsdown:
         specifier: ^0.23.0
         version: 0.23.0(publint@0.3.25)(typescript@7.0.2)
@@ -1179,23 +1179,23 @@ packages:
     resolution: {integrity: sha512-s60eL9pUmmv/G4UP4ndftFwfjeBajU5kD+7EXHXKXFut/qvAXn3cT8AP9YYZak3XCwWaCENkKogcaXS4dfWltQ==}
     hasBin: true
 
-  '@usebridger/core@0.13.0':
-    resolution: {integrity: sha512-RgMvDOdC36qLjCwRRf2mIqiHipqqBJx7K5xuWnMU4NdWbQosId9TGjRXfFYosfMCKqMGiI431unGTwYnMOZg3Q==}
+  '@usebridger/core@0.13.1':
+    resolution: {integrity: sha512-vVnArMEcoLLDEH1sVt0yX6wdmZeBGShB4dlTg6GMerQmbaFwxTwZtrjYkJrtVldt6ei3Cfk+HCoSIj4M4K4tog==}
     hasBin: true
 
-  '@usebridger/plugin-metrics@0.3.3':
-    resolution: {integrity: sha512-76JDJAsKK96DZj9+e4b6IxOO/pc7dyLC06/9z63PsB1DUY8l1LnRlG8OztwzFIvpkCkfuX0o/wWiFg/lw85DqQ==}
+  '@usebridger/plugin-metrics@0.3.4':
+    resolution: {integrity: sha512-Eh4Ohv4TgHP6iW2SJTPhhlJSdRdrAZogCMLNcd95e9p6EqCmi1fBjoVMQKShr9OdJh/0WK6UzteIOaofXgXH2Q==}
 
-  '@usebridger/storage-sqlite@0.3.6':
-    resolution: {integrity: sha512-ip70fuDMePa3EH2+/0ba+KHRTTFanskX9czjy2Ie7l2zd791ahGjyo4BEveaolhSY8M4/Vx1g+2TigomBXzN3w==}
+  '@usebridger/storage-sqlite@0.3.7':
+    resolution: {integrity: sha512-fYDTrg2yvYu1y9xiNyHRIudnbHjzM7dF98AqSTGBqf86WnnZg999xD17sn0w3E2TIzL2UzKTRLcmm+5xjvvpuw==}
 
-  '@usebridger/testing@0.8.0':
-    resolution: {integrity: sha512-oif6dQgoFSUPpBvvtUmJeG/9pPhxF8VYlPWanN3jHRhAwp912RgsEe6zFH5I/lF6R9q2swP9CyBkv3lDwsynWw==}
+  '@usebridger/testing@0.8.1':
+    resolution: {integrity: sha512-LBFuTTjycfG0Xz77pXDExUoviW0hCv9s5yDs22IHTnvIx/bYbMcBcWXNHpNMfxwiAXq+lh84Vu/vJUnK+i8KUw==}
     peerDependencies:
       vitest: ^5.0.0
 
-  '@usebridger/transport-baileys@0.7.1':
-    resolution: {integrity: sha512-GVp5h1REbL/TtHu4JM5cBeYbhmaRHtjWcu7Oa0oPrh0YfWjp4ZZTKeORimrDcIN0mTQxvJEmNouuFEYwlJVjcg==}
+  '@usebridger/transport-baileys@0.7.2':
+    resolution: {integrity: sha512-zmXbth7UOZWNsEmfRqKTVvYcaCQkLyy8eFp5YWU3PsvwKCkyVoP+qJ4Mmv8PVog2cUecM9AxFLQqTkQTevgWiQ==}
 
   '@vercel/oidc@3.2.0':
     resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
@@ -2891,7 +2891,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@usebridger/core@0.13.0':
+  '@usebridger/core@0.13.1':
     dependencies:
       '@hono/node-server': 2.1.4(hono@4.13.13)
       hono: 4.13.13
@@ -2903,32 +2903,32 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@usebridger/plugin-metrics@0.3.3':
+  '@usebridger/plugin-metrics@0.3.4':
     dependencies:
-      '@usebridger/core': 0.13.0
+      '@usebridger/core': 0.13.1
       prom-client: 15.1.3
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@usebridger/storage-sqlite@0.3.6':
+  '@usebridger/storage-sqlite@0.3.7':
     dependencies:
-      '@usebridger/core': 0.13.0
+      '@usebridger/core': 0.13.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@usebridger/testing@0.8.0(vitest@5.0.3(@opentelemetry/api@1.10.0)(@types/node@24.19.1)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.1)(jiti@2.7.0)(yaml@2.9.1)))':
+  '@usebridger/testing@0.8.1(vitest@5.0.3(@opentelemetry/api@1.10.0)(@types/node@24.19.1)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.1)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:
-      '@usebridger/core': 0.13.0
+      '@usebridger/core': 0.13.1
       vitest: 5.0.3(@opentelemetry/api@1.10.0)(@types/node@24.19.1)(happy-dom@21.0.4)(vite@8.3.5(@types/node@24.19.1)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@usebridger/transport-baileys@0.7.1(sharp@0.35.5(@types/node@24.19.1))':
+  '@usebridger/transport-baileys@0.7.2(sharp@0.35.5(@types/node@24.19.1))':
     dependencies:
-      '@usebridger/core': 0.13.0
+      '@usebridger/core': 0.13.1
       baileys: 7.2.4(sharp@0.35.5(@types/node@24.19.1))
     transitivePeerDependencies:
       - audio-decode
