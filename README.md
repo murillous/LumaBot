@@ -288,6 +288,14 @@ exemplo é o `sticker` ([sticker.md](docs/sticker.md#serviço-sticker)).
 
 Na raiz, `lint`, `typecheck`, `test` e `build` cobrem também o `dashboard/`.
 
+### Subir em segundo plano
+
+`python scripts/dev.py start` sobe o bot (`pnpm dev`) destacado do terminal, com a saída em `logs/luma.log`
+(fora do git); o log da execução anterior fica em `logs/luma.anterior.log`. Com `--all`, sobe bot e dashboard (`pnpm start:all`, pede `pnpm build` antes). Os outros
+comandos: `stop`, `restart`, `status`, `logs [N]` (acompanha o log) e `tail [N]` (imprime e sai).
+Serve para um agente ler o log enquanto você testa no WhatsApp. Pare antes qualquer bot já rodando em
+outro terminal: a porta 3000 e a sessão do WhatsApp são exclusivas.
+
 Os testes sobem cada plugin num bot de verdade sobre o transport falso do
 [`@usebridger/testing`](https://github.com/murillous/usebridger/blob/develop/packages/testing/docs/README.md).
 Os de figurinha rodam o FFmpeg, então pedem os mesmos [requisitos](#requisitos) do bot. O CI ([`ci.yml`](.github/workflows/ci.yml)) roda lint,
