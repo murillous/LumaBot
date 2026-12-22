@@ -291,7 +291,7 @@ Na raiz, `lint`, `typecheck`, `test` e `build` cobrem também o `dashboard/`.
 ### Subir em segundo plano
 
 `python scripts/dev.py start` sobe o bot (`pnpm dev`) destacado do terminal, com a saída em `logs/luma.log`
-(fora do git). Com `--all`, sobe bot e dashboard (`pnpm start:all`, pede `pnpm build` antes). Os outros
+(fora do git); o log da execução anterior fica em `logs/luma.anterior.log`. Com `--all`, sobe bot e dashboard (`pnpm start:all`, pede `pnpm build` antes). Os outros
 comandos: `stop`, `restart`, `status`, `logs [N]` (acompanha o log) e `tail [N]` (imprime e sai).
 Serve para um agente ler o log enquanto você testa no WhatsApp. Pare antes qualquer bot já rodando em
 outro terminal: a porta 3000 e a sessão do WhatsApp são exclusivas.
